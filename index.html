@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amer Karim — Physics Formula Sheet and Quiz</title>
+<style>
+:root{--bg:#0f1117;--card:#171a23;--line:#2a2f3d;--txt:#e8eaf0;--dim:#9aa3b5;--acc:#4da3ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:26px 20px 8px;max-width:920px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+header p{color:var(--dim);margin:0;font-size:14px}
+main{max-width:920px;margin:0 auto;padding:10px 20px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:16px;margin:0 0 4px}
+.hint{color:var(--dim);font-size:13px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--dim);gap:4px}
+input,select{background:#0d1017;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:15px;width:130px}
+input.wide{width:220px}
+button{background:var(--acc);color:#08101c;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}
+.out{margin-top:12px;font-size:15px}
+.out table{border-collapse:collapse;width:100%}
+.out td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.out td:first-child{color:var(--dim);width:42%}
+.err{color:#ff8a8a}
+footer{max-width:920px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-size:13px}
+canvas{width:100%;max-width:840px;background:#0d1017;border:1px solid #2a2f3d;border-radius:10px;display:block;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Physics Formula Sheet and Quiz</h1>
+  <p>Thirty-plus Thanawiya physics formulas with every symbol and unit, a calculator for each one, and a multiple-choice quiz on formulas and units. Built by Amer Karim.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Find a formula</h2>
+    <p class="hint">Search by name, symbol or unit, and filter by topic.</p>
+    <div class="row">
+      <label>Search<input id="sq" class="wide" type="text" value=""></label>
+      <label>Topic<select id="stopic"><option value="all">all topics</option></select></label>
+      <button id="btnFind">Search</button>
+    </div>
+    <div class="out" id="outFind"></div>
+  </section>
+  <section class="card">
+    <h2>2. Calculate with a formula</h2>
+    <p class="hint">Pick a formula, then type its values in the order shown in the result line (separated by spaces).</p>
+    <div class="row">
+      <label>Formula<select id="cid"><option value="x">x</option></select></label>
+      <label>Values<input id="cv" class="wide" type="text" value="2 3 5"></label>
+      <button id="btnCalc">Calculate</button>
+    </div>
+    <div class="out" id="outCalc"></div>
+  </section>
+  <section class="card">
+    <h2>3. Quiz: pick the formula or the unit</h2>
+    <p class="hint">A new question each time.</p>
+    <div class="row">
+      <label>Question type<select id="qkind"><option value="formula">name to formula</option><option value="unit">quantity to unit</option></select></label>
+      <label>Topic<select id="qtopic"><option value="all">all topics</option></select></label>
+      <button id="btnQuiz">New question</button>
+    </div>
+    <div class="out" id="outQuiz"></div>
+  </section>
+  <section class="card">
+    <h2>4. Your answer</h2>
+    <p class="hint">Type 1 to 4.</p>
+    <div class="row">
+      <label>Option number<input id="qa" type="number" value="1" step="any"></label>
+      <button id="btnCheck">Check</button>
+    </div>
+    <div class="out" id="outCheck"></div>
+  </section>
+</main>
+<footer>Amer Karim · formula sheet · constants used: G = 6.6743×10⁻¹¹, k = 8.9876×10⁹, R = 8.3145, h = 6.62607×10⁻³⁴, c = 299 792 458.</footer>
+<script src="lib.js"></script>
+<script>
+function $(id){ return document.getElementById(id); }
+function num(id){ var v = $(id).value; if (String(v).trim() === '') return NaN; return Number(v); }
+function fmt(v, dp){
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  var p = Math.pow(10, dp === undefined ? 4 : dp), r = Math.round(v * p) / p;
+  if (Object.is(r, -0)) r = 0;
+  return String(r);
+}
+function table(el, pairs){
+  var h = '<table>';
+  for (var i = 0; i < pairs.length; i++) h += '<tr><td>' + pairs[i][0] + '</td><td>' + pairs[i][1] + '</td></tr>';
+  el.innerHTML = h + '</table>';
+}
+function fail(el, m){ el.innerHTML = '<span class="err">' + m + '</span>'; }
+
+var TOPICS = SheetLib.topics(), sel = '<option value="all">all topics</option>';
+for (var ti = 0; ti < TOPICS.length; ti++) sel += '<option value="' + TOPICS[ti] + '">' + TOPICS[ti] + '</option>';
+$('stopic').innerHTML = sel; $('qtopic').innerHTML = sel;
+var fl = '';
+for (var fi = 0; fi < SheetLib.FORMULAS.length; fi++) fl += '<option value="' + SheetLib.FORMULAS[fi].id + '">' + SheetLib.FORMULAS[fi].name + '</option>';
+$('cid').innerHTML = fl;
+var seedN = 1, current = null;
+$('btnFind').onclick = function(){
+  var list = SheetLib.search(String($('sq').value), $('stopic').value);
+  if (!list.length) { fail($('outFind'), 'Nothing matches that search.'); return; }
+  var h = '<table>';
+  for (var i = 0; i < list.length; i++) {
+    var f = list[i], vars = f.ins.map(function (v) { return v[0] + ' = ' + v[1] + (v[2] ? ' (' + v[2] + ')' : ''); }).join('; ');
+    h += '<tr><td>' + f.name + '<br><span style="color:#9aa3b5;font-size:12px">' + f.topic + '</span></td><td><b>' + f.formula + '</b><br><span style="color:#9aa3b5;font-size:13px">' + f.out[0] + ' = ' + f.out[1] + (f.out[2] ? ' (' + f.out[2] + ')' : '') + '; ' + vars + '</span></td></tr>';
+  }
+  $('outFind').innerHTML = h + '</table><p class="hint">' + list.length + ' formulas shown.</p>';
+};
+$('btnCalc').onclick = function(){
+  var f = SheetLib.byId($('cid').value) || SheetLib.FORMULAS[0];
+  var parts = String($('cv').value).replace(/−/g, '-').split(/[\s,;]+/).filter(function (p) { return p !== ''; }), vals = [];
+  for (var i = 0; i < parts.length; i++) vals.push(Number(parts[i]));
+  var order = f.ins.map(function (v) { return v[0] + (v[2] ? ' (' + v[2] + ')' : ''); }).join(', ');
+  var r = SheetLib.compute(f.id, vals);
+  if (!r.ok) { fail($('outCalc'), r.reason + ' Order: ' + order + '.'); return; }
+  var rows = [['Formula', f.formula], ['Values, in this order', order], ['Result ' + r.symbol + ' (' + r.what + ')', fmtSci(r.value) + (r.unit ? ' ' + r.unit : '')]];
+  table($('outCalc'), rows);
+};
+function fmtSci(x){
+  if (x === 0) return '0';
+  var a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-3) { var e = Math.floor(Math.log10(a)), m = x / Math.pow(10, e); return fmt(m, 4) + '×10^' + e; }
+  return fmt(x, 6);
+}
+$('btnQuiz').onclick = function(){
+  seedN += 1;
+  current = SheetLib.question(seedN * 7919 + 13, $('qkind').value, $('qtopic').value);
+  var h = '<table><tr><td>Question</td><td>' + current.prompt + '</td></tr>';
+  for (var i = 0; i < current.options.length; i++) h += '<tr><td>Option ' + (i + 1) + '</td><td>' + current.options[i] + '</td></tr>';
+  $('outQuiz').innerHTML = h + '</table><p class="hint">Type the number of your answer below and press Check.</p>';
+};
+$('btnCheck').onclick = function(){
+  if (!current) { $('btnQuiz').onclick(); }
+  var n = num('qa');
+  if (!isFinite(n) || n < 1 || n > 4 || Math.floor(n) !== n) { fail($('outCheck'), 'Type 1, 2, 3 or 4.'); return; }
+  var good = (n - 1) === current.answer;
+  var f = SheetLib.byId(current.id);
+  table($('outCheck'), [['Your answer', 'option ' + n], ['Result', good ? '<span style="color:#4ade80">correct</span>' : '<span style="color:#ff8a8a">not quite</span>'], ['Right answer', 'option ' + (current.answer + 1) + ': ' + current.options[current.answer]], ['From', f.name + ': ' + f.formula]]);
+};
+$('btnFind').onclick();
+
+</script>
+</body>
+</html>
