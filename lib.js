@@ -3,7 +3,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.SheetLib = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-  var G = 9.80665;
+  var G = 9.8;
   // vars: [symbol, meaning, unit]; calc: result symbol + function of the inputs in the same order as vars (result excluded)
   var F = [
     { id: 'v-uat', topic: 'kinematics', name: 'Final speed, constant acceleration', formula: 'v = u + a t', out: ['v', 'final speed', 'm/s'], ins: [['u', 'initial speed', 'm/s'], ['a', 'acceleration', 'm/s²'], ['t', 'time', 's']], fn: function (u, a, t) { return u + a * t; } },
